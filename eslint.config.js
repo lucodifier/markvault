@@ -4,7 +4,8 @@ import hooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 export default ts.config(
   { ignores: ['dist/**', 'node_modules/**', 'src-tauri/**', '.tooling/**'] },
-  js.configs.recommended, ...ts.configs.recommended,
+  js.configs.recommended,
+  ...ts.configs.recommended,
   { files: ['**/*.{ts,tsx}'], languageOptions: { globals: globals.browser }, plugins: { 'react-hooks': hooks }, rules: hooks.configs.recommended.rules },
   { files: ['**/*.{js,mjs}'], languageOptions: { globals: globals.node } },
 )

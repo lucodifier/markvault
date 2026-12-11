@@ -1,6 +1,6 @@
 // Drafts are a crash-recovery cache; Markdown files remain the source of truth.
 export interface Draft { content: string; revision: string }
-export const draftKey = (root: string, path: string) => `markvault:draft:${JSON.stringify([root, path])}`
+export const draftKey = (root: string, path: string) => `senecal:draft:${JSON.stringify([root, path])}`
 export const recovery = {
   read(root: string, path: string): Draft | null {
     const raw = localStorage.getItem(draftKey(root, path))

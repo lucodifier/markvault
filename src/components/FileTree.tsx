@@ -84,7 +84,7 @@ export function ProjectSection({
       <button role="menuitem" onClick={() => { setMenu(false); void storage.openInExplorer('', workspace.path).catch(e => useWorkspace.setState({ error: String(e) })) }}>Abrir pasta no Explorer</button>
       <button role="menuitem" onClick={() => void copyRoot()}>Copiar caminho</button>
       <button role="menuitem" onClick={() => { setMenu(false); onRefresh(workspace.path) }}>Atualizar pasta</button>
-      <button role="menuitem" className="danger-text" title="Remove apenas da lista do MarkVault sem apagar arquivos do disco" onClick={() => { setMenu(false); onRemoveWorkspace(workspace.path) }}>Remover da lista</button>
+      <button role="menuitem" className="danger-text" title="Remove apenas da lista do Senecal sem apagar arquivos do disco" onClick={() => { setMenu(false); onRemoveWorkspace(workspace.path) }}>Remover da lista</button>
     </div>}
     <div className="project-tree" style={expanded ? undefined : { display: 'none' }}>
       {entries.length

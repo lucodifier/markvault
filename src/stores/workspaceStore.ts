@@ -33,8 +33,8 @@ interface State {
   overwrite(): Promise<void>
   saveCopy(path: string): Promise<boolean>
 }
-const EXPANDED_KEY = 'markvault:expanded'
-const LAST_ACTIVE_KEY = 'markvault:last-active'
+const EXPANDED_KEY = 'senecal:expanded'
+const LAST_ACTIVE_KEY = 'senecal:last-active'
 const message = (e: unknown) => e instanceof Error ? e.message : String(e)
 
 function readExpanded(): Record<string, boolean> {
@@ -62,7 +62,7 @@ function readLastActive(): { workspacePath: string; path: string } | null {
 function writeLastActive(workspacePath: string, path: string) {
   try {
     localStorage.setItem(LAST_ACTIVE_KEY, JSON.stringify({ workspacePath, path }))
-    localStorage.setItem(`markvault:active:${workspacePath}`, path)
+    localStorage.setItem(`senecal:active:${workspacePath}`, path)
   } catch { /* Optional UI preference. */ }
 }
 
@@ -149,7 +149,7 @@ export function makeWorkspaceStore(provider: StorageProvider) {
           targetDoc = last
         } else if (activeWs) {
           try {
-            const legacy = localStorage.getItem(`markvault:active:${activeWs.path}`)
+            const legacy = localStorage.getItem(`senecal:active:${activeWs.path}`)
             if (legacy) targetDoc = { workspacePath: activeWs.path, path: legacy }
           } catch { /* Optional UI preference. */ }
         }

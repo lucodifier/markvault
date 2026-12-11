@@ -54,7 +54,16 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: 'MarkVault __VERSION__'
+          releaseName: 'Senecal __VERSION__'
           releaseBody: 'Consulte o histórico de alterações para mais detalhes das novidades da versão.'
           releaseDraft: false
           prerelease: false
+
+      - name: Package portable Windows build
+        shell: pwsh
+        run: |
+          Compress-Archive -Path src-tauri\target\release\senecal.exe -DestinationPath Senecal-portable.zip -Force
+          $tag = "v$(node -p "require('./package.json').version")"
+          gh release upload "$tag" Senecal-portable.zip --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
