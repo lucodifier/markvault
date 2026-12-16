@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react'
-import { BookOpen, Check, ChevronRight, Code2, Columns2, FilePlus2, FileText, FolderOpen, FolderPlus, Library, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Save, Search, TextSearch, X } from 'lucide-react'
+import { BookOpen, Check, ChevronRight, Code2, Columns2, FilePlus2, FileText, FolderOpen, FolderPlus, Library, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Save, Search, Settings, TextSearch, X } from 'lucide-react'
 import { useWorkspace } from '../stores/workspaceStore'
 import { useWorkspaceLifecycle } from '../hooks/useWorkspaceLifecycle'
 import { ProjectSection, type FileAction } from './FileTree'
@@ -9,6 +9,7 @@ import { SearchDialog } from './SearchDialog'
 import { ContentSearchDialog } from './ContentSearchDialog'
 import { MarkdownEditor } from './MarkdownEditor'
 import { MarkdownPreview } from './MarkdownPreview'
+import { SettingsDialog } from './SettingsDialog'
 
 export function App() {
   useWorkspaceLifecycle()
@@ -16,6 +17,7 @@ export function App() {
   const [action, setAction] = useState<FileAction | null>(null)
   const [search, setSearch] = useState(false)
   const [content, setContent] = useState(false)
+  const [settings, setSettings] = useState(false)
   const [sidebar, setSidebar] = useState(true)
   const [width, setWidth] = useState(() => { try { return Number(localStorage.getItem('markvault:sidebar')) || 270 } catch { return 270 } })
   const d = s.document
@@ -34,6 +36,7 @@ export function App() {
         if (ws) setAction({ kind: 'file', workspacePath: ws.path, path: '' })
       }
       if (event.key === '\\') { event.preventDefault(); setSidebar(v => !v) }
+      if (event.key === ',') { event.preventDefault(); setSettings(v => !v) }
     }
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
@@ -43,13 +46,13 @@ export function App() {
   }
   return <div className={`app ${reading ? 'reading' : ''}`} style={{ '--sidebar-width': `${Math.max(190, Math.min(440, width))}px` } as CSSProperties}>
     {sidebar && !reading && <aside className="sidebar">
-      <div className="brand"><span className="brand-mark"><Library size={21} /></span><strong>MarkVault</strong><span className="version">LOCAL</span></div>
+      <div className="brand"><span className="brand-mark"><Library size={21} /></span><strong>MarkVault</strong></div>
       <button className="workspace-picker" onClick={() => void s.openWorkspace()} disabled={s.busy} title="Adicionar uma pasta local à lista de pastas abertas"><FolderOpen size={18} /><span><strong>{s.workspaces.length ? `Adicionar pasta` : 'Abrir pasta local'}</strong><small>{s.workspaces.length ? `${s.workspaces.length} ${s.workspaces.length === 1 ? 'pasta aberta' : 'pastas abertas'}` : 'Escolha sua pasta de notas'}</small></span><Plus size={15} /></button>
       <button className="find-button" onClick={() => setSearch(true)} disabled={!s.workspaces.length}><Search size={16} /><span>Localizar documento</span><kbd>Ctrl P</kbd></button>
       <button className="find-button content-find" onClick={() => setContent(true)} disabled={!s.workspaces.length}><TextSearch size={16} /><span>Buscar no conteúdo</span><kbd>Ctrl ⇧ F</kbd></button>
       <div className="explorer-heading"><span>PASTAS ABERTAS</span><div><button className="icon-button" aria-label="Adicionar pasta" title="Adicionar pasta" disabled={s.busy} onClick={() => void s.openWorkspace()}><Plus size={15} /></button><button className="icon-button" aria-label="Novo documento" title="Novo documento (Ctrl+N)" disabled={!activeWorkspace || s.busy} onClick={() => activeWorkspace && setAction({ kind: 'file', workspacePath: activeWorkspace.path, path: '' })}><FilePlus2 size={16} /></button><button className="icon-button" aria-label="Nova pasta" title="Nova pasta" disabled={!activeWorkspace || s.busy} onClick={() => activeWorkspace && setAction({ kind: 'directory', workspacePath: activeWorkspace.path, path: '' })}><FolderPlus size={16} /></button><button className="icon-button" aria-label="Atualizar arquivos" title="Atualizar arquivos" disabled={!s.workspaces.length || s.busy} onClick={() => void s.refresh()}><RefreshCw size={14} /></button></div></div>
       <nav className="tree-scroll">{s.workspaces.length ? s.workspaces.map(ws => <ProjectSection key={ws.path} workspace={ws} entries={s.filesByWorkspace[ws.path] ?? []} activePath={d?.workspacePath === ws.path ? d.path : undefined} disabled={s.busy} onOpen={(path, wsPath) => void s.openDocument(path, wsPath)} onAction={setAction} onMove={(path, root, dir, destRoot) => void s.move(path, root, dir, destRoot)} onRefresh={wsPath => void s.refresh(wsPath)} onRemoveWorkspace={wsPath => void s.removeWorkspace(wsPath)} />) : <p className="sidebar-empty">Seus documentos, nas suas pastas.</p>}</nav>
-      <div className="sidebar-footer"><span className="status-dot" />Arquivos locais · UTF-8<span title="Sem sincronização ou conta">Privado</span></div>
+      <div className="sidebar-footer"><button className="sidebar-settings" aria-label="Configurações" title="Configurações (Ctrl+,)" onClick={() => setSettings(true)}><Settings size={15} /><span>Configurações</span></button><span title="Sem sincronização ou conta">Privado</span></div>
       <div role="separator" aria-label="Largura da barra lateral" aria-orientation="vertical" aria-valuenow={width} tabIndex={0} className="sidebar-resize" onPointerDown={resize} onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) setWidth(Math.max(190, Math.min(440, e.clientX))) }} onPointerUp={e => { e.currentTarget.releasePointerCapture(e.pointerId); localStorage.setItem('markvault:sidebar', String(width)) }} onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); setWidth(v => Math.max(190, Math.min(440, v + (e.key === 'ArrowRight' ? 20 : -20)))) } }} />
     </aside>}
     <main className="main">
@@ -75,5 +78,6 @@ export function App() {
     {action && action.kind !== 'move' && <ActionDialog key={`${action.workspacePath}:${action.kind}:${action.path}`} action={action} onClose={() => setAction(null)} />}
     {search && <SearchDialog onClose={() => setSearch(false)} />}
     {content && <ContentSearchDialog onClose={() => setContent(false)} />}
+    {settings && <SettingsDialog onClose={() => setSettings(false)} />}
   </div>
 }

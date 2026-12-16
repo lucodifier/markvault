@@ -2,9 +2,11 @@ import { useEffect, useRef } from 'react'
 import { Compartment, EditorState } from '@codemirror/state'
 import { Decoration, EditorView, MatchDecorator, ViewPlugin, keymap, lineNumbers, highlightActiveLine, drawSelection, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
+import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { markdown } from '@codemirror/lang-markdown'
-import { oneDark } from '@codemirror/theme-one-dark'
+import { oneDark, oneDarkHighlightStyle } from '@codemirror/theme-one-dark'
 import { storage } from '../storage/LocalFilesystemProvider'
+import { useTheme, type ThemeId } from '../stores/theme'
 import { useWorkspace } from '../stores/workspaceStore'
 
 const URL_PATTERN = /https?:\/\/[^\s<>()[\]"'`]+/gi
@@ -133,22 +135,44 @@ const links = ViewPlugin.fromClass(class {
   },
 })
 
+const baseEditorTheme = (dark: boolean) => EditorView.theme({
+  '&': { height: '100%', backgroundColor: 'var(--panel)', color: 'var(--text)' },
+  '.cm-scroller': { overflow: 'auto', fontFamily: 'Cascadia Code, Consolas, monospace', fontSize: '14px', lineHeight: '1.8' },
+  '.cm-content': { padding: '24px 16px', caretColor: 'var(--editor-cursor)' },
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--editor-cursor)' },
+  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection': { backgroundColor: 'var(--editor-selection)' },
+  '.cm-gutters': { backgroundColor: 'var(--panel)', border: 'none', color: 'var(--editor-gutter)' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--text-secondary)' },
+  '.cm-activeLine': { backgroundColor: 'var(--editor-active-line)' },
+  '.cm-link-url': { textDecoration: 'underline', textUnderlineOffset: '3px', color: 'var(--accent-text)' },
+  '.cm-link-url:hover': { cursor: 'pointer' },
+  '&.cm-focused': { outline: 'none' },
+}, { dark })
+
+function editorThemeExtension(theme: ThemeId) {
+  if (theme === 'light') return [syntaxHighlighting(defaultHighlightStyle, { fallback: true }), baseEditorTheme(false)]
+  if (theme === 'blue') return [syntaxHighlighting(oneDarkHighlightStyle, { fallback: true }), baseEditorTheme(true)]
+  return [oneDark, baseEditorTheme(true)]
+}
+
 export function MarkdownEditor({ value, onChange, disabled = false }: { value: string; onChange(value: string): void; disabled?: boolean }) {
+  const theme = useTheme(s => s.theme)
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView>()
   const editable = useRef(new Compartment())
+  const themeCompartment = useRef(new Compartment())
   const change = useRef(onChange)
   change.current = onChange
   useEffect(() => {
     const view = new EditorView({
       parent: host.current!,
       state: EditorState.create({ doc: value, extensions: [
-        lineNumbers(), highlightActiveLine(), drawSelection(), history(), markdown(), oneDark, links, imagePasteDrop,
+        lineNumbers(), highlightActiveLine(), drawSelection(), history(), markdown(), links, imagePasteDrop,
+        themeCompartment.current.of(editorThemeExtension(useTheme.getState().theme)),
         editable.current.of(EditorView.editable.of(!disabled)),
         keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]), EditorView.lineWrapping,
         EditorView.contentAttributes.of({ 'aria-label': 'Conteúdo Markdown', spellcheck: 'false' }),
         EditorView.updateListener.of(update => { if (update.docChanged) change.current(update.state.doc.toString()) }),
-        EditorView.theme({ '&': { height: '100%', backgroundColor: '#191c22' }, '.cm-scroller': { overflow: 'auto', fontFamily: 'Cascadia Code, Consolas, monospace', fontSize: '14px', lineHeight: '1.8' }, '.cm-content': { padding: '24px 16px' }, '.cm-gutters': { backgroundColor: '#191c22', border: 'none', color: '#59616e' }, '.cm-activeLine': { backgroundColor: '#ffffff04' }, '.cm-link-url': { textDecoration: 'underline', textUnderlineOffset: '3px', color: '#9fc095' }, '.cm-link-url:hover': { cursor: 'pointer' }, '&.cm-focused': { outline: 'none' } }),
       ] }),
     })
     editor.current = view
@@ -161,5 +185,6 @@ export function MarkdownEditor({ value, onChange, disabled = false }: { value: s
     if (view && value !== view.state.doc.toString()) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } })
   }, [value])
   useEffect(() => { editor.current?.dispatch({ effects: editable.current.reconfigure(EditorView.editable.of(!disabled)) }) }, [disabled])
+  useEffect(() => { editor.current?.dispatch({ effects: themeCompartment.current.reconfigure(editorThemeExtension(theme)) }) }, [theme])
   return <div className="editor-host" ref={host} />
 }
