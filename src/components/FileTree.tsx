@@ -1,11 +1,11 @@
 import { useState, type DragEvent } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { ChevronRight, FileText, Folder, FolderOpen, Image as ImageIcon, MoreHorizontal, X } from 'lucide-react'
+import { ChevronRight, FileText, Folder, FolderOpen, Image as ImageIcon, MoreHorizontal, Network, X } from 'lucide-react'
 import { storage } from '../storage/LocalFilesystemProvider'
-import { isImageFile, type FileEntry, type Workspace } from '../storage/types'
+import { isImageFile, isMindMapFile, type FileEntry, type Workspace } from '../storage/types'
 import { useWorkspace } from '../stores/workspaceStore'
 
-export type FileAction = { kind: 'file' | 'directory' | 'rename' | 'delete' | 'copy' | 'move'; workspacePath: string; path: string; directory?: boolean }
+export type FileAction = { kind: 'file' | 'mindmap' | 'directory' | 'rename' | 'delete' | 'copy' | 'move'; workspacePath: string; path: string; directory?: boolean }
 interface Props { entries: FileEntry[]; root: string; active?: string; disabled: boolean; onOpen(path: string, workspacePath: string): void; onAction(action: FileAction): void; onMove(path: string, root: string, destinationDir: string, destinationRoot: string): void }
 
 // Entry being dragged; HTML5 drag data is unreadable during dragover, so it lives here.
@@ -80,6 +80,7 @@ export function ProjectSection({
     </div>
     {menu && <div className="file-actions" role="menu">
       <button role="menuitem" onClick={() => { setMenu(false); onAction({ kind: 'file', workspacePath: workspace.path, path: '' }) }}>Novo documento</button>
+      <button role="menuitem" onClick={() => { setMenu(false); onAction({ kind: 'mindmap', workspacePath: workspace.path, path: '' }) }}>Novo mapa mental</button>
       <button role="menuitem" onClick={() => { setMenu(false); onAction({ kind: 'directory', workspacePath: workspace.path, path: '' }) }}>Nova pasta</button>
       <button role="menuitem" onClick={() => { setMenu(false); void storage.openInExplorer('', workspace.path).catch(e => useWorkspace.setState({ error: String(e) })) }}>Abrir pasta no Explorer</button>
       <button role="menuitem" onClick={() => void copyRoot()}>Copiar caminho</button>
@@ -104,6 +105,7 @@ function TreeItem({ entry, ...props }: Props & { entry: FileEntry }) {
   const [menu, setMenu] = useState(false)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const isImage = !entry.directory && isImageFile(entry.name)
+  const isMap = !entry.directory && isMindMapFile(entry.name)
   const drop = useDropTarget(props.root, entry.directory ? entry.path : entry.path.split('/').slice(0, -1).join('/'), props.onMove)
   const copy = async (text: string) => {
     setMenu(false)
@@ -122,7 +124,7 @@ function TreeItem({ entry, ...props }: Props & { entry: FileEntry }) {
   return <li>
     <div className={`tree-row ${entry.path === props.active ? 'selected' : ''} ${drop.over ? 'drop-over' : ''}`} {...drop.handlers} draggable={!props.disabled} onDragStart={event => { dragged = { path: entry.path, root: props.root }; event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', entry.path) }} onDragEnd={() => { dragged = null }} onContextMenu={event => { event.preventDefault(); setMenu(true) }}>
       <button className="tree-item" title={entry.path} disabled={props.disabled} aria-expanded={entry.directory ? expanded : undefined} onClick={() => entry.directory ? toggleExpanded(expandKey, true) : isImage ? previewImage() : props.onOpen(entry.path, props.root)}>
-        {entry.directory ? <><ChevronRight size={13} className={expanded ? 'rotated' : ''} />{expanded ? <FolderOpen size={15} /> : <Folder size={15} />}</> : <><span className="tree-indent" />{isImage ? <ImageIcon size={15} /> : <FileText size={15} />}</>}
+        {entry.directory ? <><ChevronRight size={13} className={expanded ? 'rotated' : ''} />{expanded ? <FolderOpen size={15} /> : <Folder size={15} />}</> : <><span className="tree-indent" />{isImage ? <ImageIcon size={15} /> : isMap ? <Network size={15} /> : <FileText size={15} />}</>}
         <span>{entry.name}</span>
       </button>
       <button className="icon-button more" title={`Ações de ${entry.name}`} aria-label={`Ações de ${entry.name}`} aria-expanded={menu} onClick={() => setMenu(!menu)} disabled={props.disabled}><MoreHorizontal size={16} /></button>
@@ -132,7 +134,7 @@ function TreeItem({ entry, ...props }: Props & { entry: FileEntry }) {
       <button role="menuitem" onClick={() => void copy(absolutePath(props.root, entry.path))}>Copiar caminho</button>
       <button role="menuitem" onClick={() => void copy(entry.path)}>Copiar caminho relativo</button>
       {!entry.directory && <button role="menuitem" onClick={() => void copy(markdownLink(entry.name, entry.path))}>Copiar link Markdown</button>}
-      {entry.directory && <><button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'file', workspacePath: props.root, path: entry.path }) }}>Novo documento</button><button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'directory', workspacePath: props.root, path: entry.path }) }}>Nova pasta</button></>}
+      {entry.directory && <><button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'file', workspacePath: props.root, path: entry.path }) }}>Novo documento</button><button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'mindmap', workspacePath: props.root, path: entry.path }) }}>Novo mapa mental</button><button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'directory', workspacePath: props.root, path: entry.path }) }}>Nova pasta</button></>}
       <button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'move', workspacePath: props.root, path: entry.path, directory: entry.directory }) }}>Mover para…</button>
       <button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'rename', workspacePath: props.root, path: entry.path, directory: entry.directory }) }}>Renomear</button>
       <button role="menuitem" className="danger-text" onClick={() => { setMenu(false); props.onAction({ kind: 'delete', workspacePath: props.root, path: entry.path, directory: entry.directory }) }}>Excluir…</button>
