@@ -26,7 +26,19 @@ export interface StorageProvider {
   openAttachment(path: string, workspace?: string): Promise<void>
 }
 export const isMarkdown = (path: string) => /\.md$/i.test(path)
+export const isMindMapFile = (path: string) => /\.map\.md$/i.test(path)
 export const isImageFile = (path: string) => /\.(png|jpe?g|gif|webp|avif)$/i.test(path)
+export function relativePathBetween(fromDocument: string, toTarget: string): string {
+  const fromDir = fromDocument.split('/').slice(0, -1).filter(Boolean)
+  const targetParts = toTarget.split('/').filter(Boolean)
+  let common = 0
+  while (common < fromDir.length && common < targetParts.length - 1 && fromDir[common] === targetParts[common]) {
+    common += 1
+  }
+  const up = fromDir.slice(common).map(() => '..')
+  const down = targetParts.slice(common)
+  return [...up, ...down].join('/')
+}
 export function resolveRelative(document: string, target: string): string | null {
   if (/^[a-z][a-z\d+.-]*:|^[/\\]/i.test(target)) return null
   const parts = document.split('/').slice(0, -1)

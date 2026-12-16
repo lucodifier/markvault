@@ -14,18 +14,21 @@ interface State {
   document: OpenDocument | null
   mode: Mode; error: string | null; notice: string | null; busy: boolean; saving: boolean
   conflict: DocumentSnapshot | 'deleted' | null
+  returnToMap: { workspacePath: string; path: string } | null
   initialize(): Promise<void>
   openWorkspace(): Promise<void>
   removeWorkspace(workspacePath: string): Promise<boolean>
   openExternalTarget(): Promise<void>
   refresh(workspacePath?: string): Promise<void>
   openDocument(path: string, workspacePath?: string): Promise<boolean>
+  openLinkedNote(path: string, workspacePath: string, fromMap: { workspacePath: string; path: string }): Promise<boolean>
+  clearReturnToMap(): void
   edit(content: string): void
   save(): Promise<boolean>
   setMode(mode: Mode): void
   toggleExpanded(key: string, defaultOpen?: boolean): void
   dismissError(): void
-  create(path: string, directory: boolean, workspacePath?: string): Promise<boolean>
+  create(path: string, directory: boolean, workspacePath?: string, initialContent?: string): Promise<boolean>
   rename(path: string, destination: string, workspacePath?: string): Promise<boolean>
   move(path: string, workspacePath: string, destinationDir: string, destinationWorkspace: string): Promise<boolean>
   remove(path: string, workspacePath?: string): Promise<boolean>
@@ -184,6 +187,7 @@ export function makeWorkspaceStore(provider: StorageProvider) {
       busy: true,
       saving: false,
       conflict: null,
+      returnToMap: null,
       async initialize() {
         try {
           const session = await provider.restoreWorkspace()
@@ -295,9 +299,17 @@ export function makeWorkspaceStore(provider: StorageProvider) {
           if (!(await get().save())) return false
           await readDocument(ws.path, path)
           if (token !== opening) return false
+          const ret = get().returnToMap
+          if (ret && ret.workspacePath === ws.path && ret.path === path) set({ returnToMap: null })
           return true
         } catch (e) { fail(e); return false } finally { set({ busy: false }) }
       },
+      async openLinkedNote(path, workspacePath, fromMap) {
+        const ok = await get().openDocument(path, workspacePath)
+        if (ok) set({ returnToMap: fromMap })
+        return ok
+      },
+      clearReturnToMap: () => set({ returnToMap: null }),
       edit(content) {
         const d = get().document
         if (!d) return
@@ -342,8 +354,8 @@ export function makeWorkspaceStore(provider: StorageProvider) {
         })
       },
       dismissError: () => set({ error: null }),
-      create: (path, directory, workspacePath) => mutate(workspacePath, async root => {
-        if (directory) await provider.createDirectory(path, root); else await provider.createFile(path, '', root)
+      create: (path, directory, workspacePath, initialContent = '') => mutate(workspacePath, async root => {
+        if (directory) await provider.createDirectory(path, root); else await provider.createFile(path, initialContent, root)
       }),
       rename: (path, destination, workspacePath) => mutate(workspacePath, async root => {
         await provider.renameFile(path, destination, root)
