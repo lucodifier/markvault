@@ -98,7 +98,7 @@ function parseNodeTextAndMeta(raw: string): { text: string; notePath?: string; c
   let text = working
   let notePath: string | undefined
   const linkMatch = working.match(LINK_RE)
-  if (linkMatch) {
+  if (linkMatch && !/^https?:\/\//i.test(linkMatch[2].trim())) {
     text = unescapeLinkLabel(linkMatch[1])
     notePath = decodeLinkTarget(linkMatch[2])
   }

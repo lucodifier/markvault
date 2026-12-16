@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
-import { ChevronDown, ChevronRight, FileText, GripVertical, Link2, Palette, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, ExternalLink, FileText, GripVertical, Link2, Palette, Plus, Trash2 } from 'lucide-react'
+import { extractExternalLinks } from '../../mindmap/links'
 import { BRANCH_COLORS, type BranchColor, type MindMapNode } from '../../mindmap/types'
 import { countDescendants, flattenVisibleNodes } from '../../mindmap/treeOps'
+import { storage } from '../../storage/LocalFilesystemProvider'
+import { useWorkspace } from '../../stores/workspaceStore'
 
 interface Props {
   root: MindMapNode
@@ -113,6 +116,7 @@ export function MindMapTreeView(props: Props) {
     const hiddenCount = node.collapsed ? countDescendants(node) : 0
     const resolvedNote = node.notePath ? props.resolveNote(node.notePath) : null
     const noteMissing = !!node.notePath && (!resolvedNote || !props.existingNotes.has(resolvedNote))
+    const externalLinks = extractExternalLinks(node.text)
     const isDrop = dropTarget?.id === node.id ? dropTarget.placement : null
 
     return (
@@ -206,6 +210,23 @@ export function MindMapTreeView(props: Props) {
                 <span>{noteLabel(node.notePath)}</span>
               </button>
             )}
+
+            {externalLinks.map(link => (
+              <a
+                key={link.url}
+                href={link.url}
+                className="mindmap-external-chip"
+                title={`Abrir no navegador: ${link.url}`}
+                onClick={e => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  void storage.openExternal(link.url).catch(err => useWorkspace.setState({ error: String(err) }))
+                }}
+              >
+                <ExternalLink size={11} />
+                <span>{link.label}</span>
+              </a>
+            ))}
 
             {hiddenCount > 0 && (
               <button

@@ -2737,3 +2737,56 @@ kbd {
     display: none;
   }
 }
+
+
+/* Clickable External Links inside Mind Map */
+.mnode-external-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--mm-sky);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, var(--mm-sky) 55%, transparent);
+  word-break: break-all;
+  cursor: pointer;
+}
+
+.mnode-external-link:hover {
+  color: var(--accent-hover);
+  text-decoration-color: currentColor;
+}
+
+.mnode-external-link svg {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.mindmap-external-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 240px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--mm-sky) 38%, transparent);
+  background: color-mix(in srgb, var(--mm-sky) 12%, transparent);
+  color: var(--mm-sky);
+  font-size: 11px;
+  line-height: 1.35;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.mindmap-external-chip:hover {
+  background: color-mix(in srgb, var(--mm-sky) 22%, transparent);
+  border-color: var(--mm-sky);
+}
+
+.mindmap-external-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

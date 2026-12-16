@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
-import { FileText, Link2, Maximize2, Minus, Palette, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { ExternalLink, FileText, Link2, Maximize2, Minus, Palette, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { computeMindMapLayout, type PositionedNode } from '../../mindmap/layout'
+import { splitTextWithLinks } from '../../mindmap/links'
 import { BRANCH_COLORS, type BranchColor, type MindMapDocument } from '../../mindmap/types'
 import { findNodeLocation } from '../../mindmap/treeOps'
+import { storage } from '../../storage/LocalFilesystemProvider'
+import { useWorkspace } from '../../stores/workspaceStore'
 
 interface Props {
   doc: MindMapDocument
@@ -30,6 +33,10 @@ const MAX_ZOOM = 2.2
 function noteLabel(notePath: string): string {
   const file = notePath.split('/').pop() ?? notePath
   return file.replace(/\.map\.md$/i, '').replace(/\.md$/i, '')
+}
+
+function openExternalUrl(url: string) {
+  void storage.openExternal(url).catch(e => useWorkspace.setState({ error: String(e) }))
 }
 
 export function MindMapCanvas(props: Props) {
@@ -346,7 +353,30 @@ export function MindMapCanvas(props: Props) {
                   }}
                 />
               ) : (
-                <div className="mnode-label">{pos.node.text.trim() || <span className="mnode-placeholder">Sem título</span>}</div>
+                <div className="mnode-label">
+                  {pos.node.text.trim() ? splitTextWithLinks(pos.node.text).map((segment, idx) => (
+                    segment.type === 'link' ? (
+                      <a
+                        key={`${idx}:${segment.url}`}
+                        href={segment.url}
+                        className="mnode-external-link"
+                        title={`Abrir no navegador: ${segment.url}`}
+                        onClick={e => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          openExternalUrl(segment.url)
+                        }}
+                        onDoubleClick={e => e.stopPropagation()}
+                        onPointerDown={e => e.stopPropagation()}
+                      >
+                        <span>{segment.label}</span>
+                        <ExternalLink size={11} />
+                      </a>
+                    ) : (
+                      <span key={idx}>{segment.value}</span>
+                    )
+                  )) : <span className="mnode-placeholder">Sem título</span>}
+                </div>
               )}
 
               {pos.node.notePath && (
