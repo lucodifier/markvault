@@ -1,6 +1,6 @@
 import { useState, type DragEvent } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { ChevronRight, FileText, Folder, FolderOpen, Image as ImageIcon, MoreHorizontal, Network, Shapes, X } from 'lucide-react'
+import { ChevronRight, ClipboardCopy, Copy, ExternalLink, FilePlus2, FileText, Folder, FolderInput, FolderMinus, FolderOpen, FolderPlus, Image as ImageIcon, Link2, MoreHorizontal, Network, Pencil, RefreshCw, Shapes, Trash2, X } from 'lucide-react'
 import { storage } from '../storage/LocalFilesystemProvider'
 import { isExcalidrawFile, isImageFile, isMindMapFile, type FileEntry, type Workspace } from '../storage/types'
 import { useWorkspace } from '../stores/workspaceStore'
@@ -83,14 +83,14 @@ export function ProjectSection({
       <button className="icon-button more" title={`Ações de ${workspace.name}`} aria-label={`Ações de ${workspace.name}`} aria-expanded={menu} onClick={() => setMenu(!menu)} disabled={disabled}><MoreHorizontal size={16} /></button>
     </div>
     {menu && <div className="file-actions" role="menu">
-      <button role="menuitem" onClick={() => { setMenu(false); onAction({ kind: 'file', workspacePath: workspace.path, path: '' }) }}>Novo documento</button>
-      <button role="menuitem" onClick={() => { setMenu(false); onAction({ kind: 'mindmap', workspacePath: workspace.path, path: '' }) }}>Novo mapa mental</button>
-      <button role="menuitem" onClick={() => { setMenu(false); onAction({ kind: 'excalidraw', workspacePath: workspace.path, path: '' }) }}>Novo desenho</button>
-      <button role="menuitem" onClick={() => { setMenu(false); onAction({ kind: 'directory', workspacePath: workspace.path, path: '' }) }}>Nova pasta</button>
-      <button role="menuitem" onClick={() => { setMenu(false); void storage.openInExplorer('', workspace.path).catch(e => useWorkspace.setState({ error: String(e) })) }}>Abrir pasta no Explorer</button>
-      <button role="menuitem" onClick={() => void copyRoot()}>Copiar caminho</button>
-      <button role="menuitem" onClick={() => { setMenu(false); onRefresh(workspace.path) }}>Atualizar pasta</button>
-      <button role="menuitem" className="danger-text" title="Remove apenas da lista do MarkVault sem apagar arquivos do disco" onClick={() => { setMenu(false); onRemoveWorkspace(workspace.path) }}>Remover da lista</button>
+      <button role="menuitem" onClick={() => { setMenu(false); onAction({ kind: 'file', workspacePath: workspace.path, path: '' }) }}><FilePlus2 size={14} /><span>Novo documento</span></button>
+      <button role="menuitem" onClick={() => { setMenu(false); onAction({ kind: 'mindmap', workspacePath: workspace.path, path: '' }) }}><Network size={14} /><span>Novo mapa mental</span></button>
+      <button role="menuitem" onClick={() => { setMenu(false); onAction({ kind: 'excalidraw', workspacePath: workspace.path, path: '' }) }}><Shapes size={14} /><span>Novo desenho</span></button>
+      <button role="menuitem" onClick={() => { setMenu(false); onAction({ kind: 'directory', workspacePath: workspace.path, path: '' }) }}><FolderPlus size={14} /><span>Nova pasta</span></button>
+      <button role="menuitem" onClick={() => { setMenu(false); void storage.openInExplorer('', workspace.path).catch(e => useWorkspace.setState({ error: String(e) })) }}><ExternalLink size={14} /><span>Abrir pasta no Explorer</span></button>
+      <button role="menuitem" onClick={() => void copyRoot()}><Copy size={14} /><span>Copiar caminho</span></button>
+      <button role="menuitem" onClick={() => { setMenu(false); onRefresh(workspace.path) }}><RefreshCw size={14} /><span>Atualizar pasta</span></button>
+      <button role="menuitem" className="danger-text" title="Remove apenas da lista do MarkVault sem apagar arquivos do disco" onClick={() => { setMenu(false); onRemoveWorkspace(workspace.path) }}><FolderMinus size={14} /><span>Remover da lista</span></button>
     </div>}
     <div className="project-tree" style={expanded ? undefined : { display: 'none' }}>
       {entries.length
@@ -136,14 +136,14 @@ function TreeItem({ entry, ...props }: Props & { entry: FileEntry }) {
       <button className="icon-button more" title={`Ações de ${entry.name}`} aria-label={`Ações de ${entry.name}`} aria-expanded={menu} onClick={() => setMenu(!menu)} disabled={props.disabled}><MoreHorizontal size={16} /></button>
     </div>
     {menu && <div className="file-actions" role="menu">
-      <button role="menuitem" onClick={() => { setMenu(false); void storage.openInExplorer(entry.path, props.root).catch(e => useWorkspace.setState({ error: String(e) })) }}>{entry.directory ? 'Abrir pasta no Explorer' : 'Mostrar no Explorer'}</button>
-      <button role="menuitem" onClick={() => void copy(absolutePath(props.root, entry.path))}>Copiar caminho</button>
-      <button role="menuitem" onClick={() => void copy(entry.path)}>Copiar caminho relativo</button>
-      {!entry.directory && <button role="menuitem" onClick={() => void copy(markdownLink(entry.name, entry.path))}>Copiar link Markdown</button>}
-      {entry.directory && <><button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'file', workspacePath: props.root, path: entry.path }) }}>Novo documento</button><button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'mindmap', workspacePath: props.root, path: entry.path }) }}>Novo mapa mental</button><button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'excalidraw', workspacePath: props.root, path: entry.path }) }}>Novo desenho</button><button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'directory', workspacePath: props.root, path: entry.path }) }}>Nova pasta</button></>}
-      <button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'move', workspacePath: props.root, path: entry.path, directory: entry.directory }) }}>Mover para…</button>
-      <button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'rename', workspacePath: props.root, path: entry.path, directory: entry.directory }) }}>Renomear</button>
-      <button role="menuitem" className="danger-text" onClick={() => { setMenu(false); props.onAction({ kind: 'delete', workspacePath: props.root, path: entry.path, directory: entry.directory }) }}>Excluir…</button>
+      <button role="menuitem" onClick={() => { setMenu(false); void storage.openInExplorer(entry.path, props.root).catch(e => useWorkspace.setState({ error: String(e) })) }}><ExternalLink size={14} /><span>{entry.directory ? 'Abrir pasta no Explorer' : 'Mostrar no Explorer'}</span></button>
+      <button role="menuitem" onClick={() => void copy(absolutePath(props.root, entry.path))}><Copy size={14} /><span>Copiar caminho</span></button>
+      <button role="menuitem" onClick={() => void copy(entry.path)}><ClipboardCopy size={14} /><span>Copiar caminho relativo</span></button>
+      {!entry.directory && <button role="menuitem" onClick={() => void copy(markdownLink(entry.name, entry.path))}><Link2 size={14} /><span>Copiar link Markdown</span></button>}
+      {entry.directory && <><button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'file', workspacePath: props.root, path: entry.path }) }}><FilePlus2 size={14} /><span>Novo documento</span></button><button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'mindmap', workspacePath: props.root, path: entry.path }) }}><Network size={14} /><span>Novo mapa mental</span></button><button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'excalidraw', workspacePath: props.root, path: entry.path }) }}><Shapes size={14} /><span>Novo desenho</span></button><button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'directory', workspacePath: props.root, path: entry.path }) }}><FolderPlus size={14} /><span>Nova pasta</span></button></>}
+      <button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'move', workspacePath: props.root, path: entry.path, directory: entry.directory }) }}><FolderInput size={14} /><span>Mover para…</span></button>
+      <button role="menuitem" onClick={() => { setMenu(false); props.onAction({ kind: 'rename', workspacePath: props.root, path: entry.path, directory: entry.directory }) }}><Pencil size={14} /><span>Renomear</span></button>
+      <button role="menuitem" className="danger-text" onClick={() => { setMenu(false); props.onAction({ kind: 'delete', workspacePath: props.root, path: entry.path, directory: entry.directory }) }}><Trash2 size={14} /><span>Excluir…</span></button>
     </div>}
     {previewUrl && <Dialog.Root open onOpenChange={open => { if (!open) setPreviewUrl(null) }}><Dialog.Portal>
       <Dialog.Overlay className="modal-overlay" />

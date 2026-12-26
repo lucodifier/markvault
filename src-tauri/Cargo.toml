@@ -1,6 +1,6 @@
 [package]
 name = "markvault"
-version = "0.11.0"
+version = "0.11.1"
 description = "Conhecimento pessoal em Markdown local"
 edition = "2021"
 

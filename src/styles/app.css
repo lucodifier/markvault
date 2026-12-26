@@ -594,11 +594,26 @@ kbd {
 }
 
 .file-actions button {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   border: 0;
+  padding: 6px 8px;
   text-align: left;
   font-size: 11px;
+}
+
+.file-actions button svg {
+  color: var(--muted-strong);
+}
+
+.file-actions button:hover svg {
+  color: var(--text-heading);
+}
+
+.file-actions button.danger-text svg {
+  color: currentColor;
 }
 
 .project-section {
