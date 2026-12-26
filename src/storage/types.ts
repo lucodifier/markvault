@@ -27,6 +27,8 @@ export interface StorageProvider {
 }
 export const isMarkdown = (path: string) => /\.md$/i.test(path)
 export const isMindMapFile = (path: string) => /\.map\.md$/i.test(path)
+export const isExcalidrawFile = (path: string) => /\.excalidraw$/i.test(path)
+export const isDocumentFile = (path: string) => isMarkdown(path) || isExcalidrawFile(path)
 export const isImageFile = (path: string) => /\.(png|jpe?g|gif|webp|avif)$/i.test(path)
 export function relativePathBetween(fromDocument: string, toTarget: string): string {
   const fromDir = fromDocument.split('/').slice(0, -1).filter(Boolean)

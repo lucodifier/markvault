@@ -12,8 +12,13 @@ pub fn is_image_path(path: &str) -> bool {
     IMAGE_EXTENSIONS.contains(&ext.as_str())
 }
 
+pub fn is_text_document_path(path: &str) -> bool {
+    let lower = path.to_lowercase();
+    lower.ends_with(".md") || lower.ends_with(".excalidraw")
+}
+
 fn is_editable_entry(path: &str) -> bool {
-    path.to_lowercase().ends_with(".md") || is_image_path(path)
+    is_text_document_path(path) || is_image_path(path)
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -84,8 +89,8 @@ impl LocalFilesystemProvider {
         }
         Ok(target)
     }
-    fn markdown(&self, path: &str, exists: bool) -> Result<PathBuf> {
-        if !path.to_lowercase().ends_with(".md") { return Err("Somente documentos .md são editáveis.".into()); }
+    fn document_path(&self, path: &str, exists: bool) -> Result<PathBuf> {
+        if !is_text_document_path(path) { return Err("Somente documentos .md ou .excalidraw são editáveis.".into()); }
         self.resolve(path, exists)
     }
     pub fn list(&self) -> Result<Vec<Entry>> { self.list_at(&self.root, 0) }
@@ -111,14 +116,14 @@ impl LocalFilesystemProvider {
         Ok(entries)
     }
     pub fn read(&self, path: &str) -> Result<Snapshot> {
-        let path = self.markdown(path, true)?;
+        let path = self.document_path(path, true)?;
         if fs::metadata(&path).map_err(|e| e.to_string())?.len() > MAX_DOCUMENT { return Err("Documento excede o limite de 16 MB.".into()); }
         let content = fs::read_to_string(path).map_err(|e| e.to_string())?;
         Ok(snapshot(content))
     }
     pub fn write(&self, path: &str, content: &str, expected: &str) -> Result<Snapshot> {
         if content.len() as u64 > MAX_DOCUMENT { return Err("Documento excede o limite de 16 MB.".into()); }
-        let target = self.markdown(path, true)?;
+        let target = self.document_path(path, true)?;
         if self.read(path)?.revision != expected { return Err("CONFLICT: o arquivo foi alterado externamente.".into()); }
         let parent = target.parent().ok_or("Diretório inválido")?;
         let mut temp = tempfile::Builder::new().prefix(".markvault-").tempfile_in(parent).map_err(|e| e.to_string())?;
@@ -132,7 +137,7 @@ impl LocalFilesystemProvider {
     }
     pub fn create(&self, path: &str, content: &str) -> Result<()> {
         if content.len() as u64 > MAX_DOCUMENT { return Err("Documento excede o limite de 16 MB.".into()); }
-        let target = self.markdown(path, false)?;
+        let target = self.document_path(path, false)?;
         let mut file = fs::OpenOptions::new().write(true).create_new(true).open(target).map_err(|e| e.to_string())?;
         file.write_all(content.as_bytes()).and_then(|_| file.sync_all()).map_err(|e| e.to_string())
     }
@@ -142,7 +147,7 @@ impl LocalFilesystemProvider {
         let target = self.resolve(destination, false)?;
         if source.is_file() {
             if !is_editable_entry(path) || !is_editable_entry(destination) {
-                return Err("Somente documentos .md ou imagens suportadas podem ser renomeados.".into());
+                return Err("Somente documentos .md, .excalidraw ou imagens suportadas podem ser renomeados.".into());
             }
         }
         if target.exists() { return Err("Já existe um item com esse nome.".into()); }
@@ -155,7 +160,7 @@ impl LocalFilesystemProvider {
         let target = other.resolve(destination, false)?;
         if source.is_file() {
             if !is_editable_entry(path) || !is_editable_entry(destination) {
-                return Err("Somente documentos .md ou imagens suportadas podem ser movidos.".into());
+                return Err("Somente documentos .md, .excalidraw ou imagens suportadas podem ser movidos.".into());
             }
         }
         if target.exists() { return Err("Já existe um item com esse nome na pasta de destino.".into()); }
@@ -188,7 +193,7 @@ impl LocalFilesystemProvider {
         if target.is_dir() {
             fs::remove_dir_all(target).map_err(|e| e.to_string())
         } else {
-            if !is_editable_entry(path) { return Err("Somente documentos .md ou imagens suportadas podem ser excluídos.".into()); }
+            if !is_editable_entry(path) { return Err("Somente documentos .md, .excalidraw ou imagens suportadas podem ser excluídos.".into()); }
             fs::remove_file(target).map_err(|e| e.to_string())
         }
     }
@@ -327,6 +332,19 @@ mod tests {
         let text = preview(&line, "alvo");
         assert!(text.starts_with('…') && text.ends_with('…') && text.contains("alvo"));
         assert!(text.chars().count() <= 182);
+    }
+    #[test] fn supports_excalidraw_documents() {
+        let (_d, p) = vault();
+        let initial = r#"{"type":"excalidraw","version":2,"elements":[]}"#;
+        p.create("diagrama.excalidraw", initial).unwrap();
+        let snap = p.read("diagrama.excalidraw").unwrap();
+        assert_eq!(snap.content, initial);
+        let updated = r#"{"type":"excalidraw","version":2,"elements":[{"id":"1"}]}"#;
+        let next = p.write("diagrama.excalidraw", updated, &snap.revision).unwrap();
+        assert_ne!(snap.revision, next.revision);
+        assert!(p.list().unwrap().iter().any(|e| e.name == "diagrama.excalidraw"));
+        p.rename("diagrama.excalidraw", "arquitetura.excalidraw").unwrap();
+        assert_eq!(p.read("arquitetura.excalidraw").unwrap().content, updated);
     }
     #[cfg(unix)]
     #[test] fn rejects_symlinks() {
