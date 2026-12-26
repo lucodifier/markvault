@@ -2790,3 +2790,76 @@ kbd {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.excalidraw-workspace {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.excalidraw-workspace .excalidraw {
+  width: 100%;
+  height: 100%;
+}
+
+.excalidraw-loading {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-size: 13px;
+}
+
+.excalidraw-error-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+}
+
+.excalidraw-diagram .excalidraw-inline svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+.excalidraw-empty-inline {
+  padding: 18px 12px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.diagram-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+}
+
+.diagram-toolbar-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.excalidraw-modal-canvas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+}
+
+.excalidraw-modal-canvas .excalidraw {
+  width: 100%;
+  height: 100%;
+}

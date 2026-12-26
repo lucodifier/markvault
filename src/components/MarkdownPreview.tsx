@@ -3,10 +3,12 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import { MermaidDiagram } from './MermaidDiagram'
+import { ExcalidrawDiagram, ExcalidrawEmbeddedFile } from './excalidraw/ExcalidrawDiagram'
+import { replaceNthExcalidrawBlock } from '../excalidraw/scene'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import { storage } from '../storage/LocalFilesystemProvider'
-import { isMarkdown, resolveRelative } from '../storage/types'
+import { isDocumentFile, isExcalidrawFile, resolveRelative } from '../storage/types'
 import { useWorkspace } from '../stores/workspaceStore'
 
 function LocalImage({ source, alt, document, workspacePath }: { source?: string; alt?: string; document: string; workspacePath: string }) {
@@ -45,22 +47,56 @@ function LocalImage({ source, alt, document, workspacePath }: { source?: string;
 
 export function MarkdownPreview({ content, path, workspacePath }: { content: string; path: string; workspacePath: string }) {
   const open = useWorkspace(s => s.openDocument)
+  const edit = useWorkspace(s => s.edit)
+  let excalidrawBlockIndex = 0
   return <article className="prose"><ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} components={{
     pre: ({ children }) => {
       const child = Children.toArray(children)[0]
-      const isMermaid = isValidElement<{ className?: string }>(child) && /language-mermaid/.test(child.props.className ?? '')
-      return isMermaid ? <>{children}</> : <pre>{children}</pre>
+      const className = isValidElement<{ className?: string }>(child) ? (child.props.className ?? '') : ''
+      const isDiagram = /language-(?:mermaid|excalidraw)/.test(className)
+      return isDiagram ? <>{children}</> : <pre>{children}</pre>
     },
-    code: ({ className, children }) => /language-mermaid/.test(className ?? '')
-      ? <MermaidDiagram source={String(children).replace(/\n$/, '')} />
-      : <code className={className}>{children}</code>,
-    img: ({ src, alt }) => <LocalImage source={src} alt={alt} document={path} workspacePath={workspacePath} />,
+    code: ({ className, children }) => {
+      if (/language-mermaid/.test(className ?? '')) {
+        return <MermaidDiagram source={String(children).replace(/\n$/, '')} />
+      }
+      if (/language-excalidraw/.test(className ?? '')) {
+        const blockIndex = excalidrawBlockIndex++
+        const source = String(children).replace(/\n$/, '')
+        return (
+          <ExcalidrawDiagram
+            source={source}
+            title={`Desenho ${blockIndex + 1}`}
+            onSaveBlock={nextJson => {
+              const latest = useWorkspace.getState().document?.content ?? content
+              const updated = replaceNthExcalidrawBlock(latest, blockIndex, nextJson)
+              if (updated !== null) edit(updated)
+            }}
+          />
+        )
+      }
+      return <code className={className}>{children}</code>
+    },
+    img: ({ src, alt }) => {
+      const relative = src ? resolveRelative(path, src) : null
+      if (relative && isExcalidrawFile(relative)) {
+        return (
+          <ExcalidrawEmbeddedFile
+            filePath={relative}
+            workspacePath={workspacePath}
+            alt={alt}
+            onOpenFile={() => void open(relative, workspacePath)}
+          />
+        )
+      }
+      return <LocalImage source={src} alt={alt} document={path} workspacePath={workspacePath} />
+    },
     a: ({ href, children }) => <a href={href} onClick={event => {
       if (!href) { event.preventDefault(); return }
       if (href.startsWith('#')) return
       event.preventDefault()
       const relative = resolveRelative(path, href)
-      if (relative && isMarkdown(relative)) void open(relative, workspacePath)
+      if (relative && isDocumentFile(relative)) void open(relative, workspacePath)
       else if (relative) void storage.openAttachment(relative, workspacePath).catch(e => useWorkspace.setState({ error: String(e) }))
       else if (/^https?:\/\/|^mailto:/i.test(href)) void storage.openExternal(href).catch(e => useWorkspace.setState({ error: String(e) }))
       else useWorkspace.setState({ error: 'O link deve apontar para um arquivo do workspace ou um endereço web permitido.' })

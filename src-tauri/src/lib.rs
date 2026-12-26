@@ -91,8 +91,8 @@ fn resolve_launch_target(target: &Path, preferred_roots: &[PathBuf]) -> Result<L
     }
     if canonical.is_file() {
         let ext = canonical.extension().unwrap_or_default().to_string_lossy().to_lowercase();
-        if ext != "md" {
-            return Err("Somente documentos .md podem ser abertos no MarkVault.".into());
+        if ext != "md" && ext != "excalidraw" {
+            return Err("Somente documentos .md ou .excalidraw podem ser abertos no MarkVault.".into());
         }
         // Prefer the deepest already-open ancestor workspace containing this file.
         let mut best: Option<(usize, PathBuf, String)> = None;
@@ -118,7 +118,7 @@ fn resolve_launch_target(target: &Path, preferred_roots: &[PathBuf]) -> Result<L
         provider.resolve(&name, true)?;
         return Ok(LaunchTarget::StandaloneFile { parent: provider.root, name });
     }
-    Err("Caminho selecionado não é uma pasta nem um documento .md.".into())
+    Err("Caminho selecionado não é uma pasta nem um documento .md ou .excalidraw.".into())
 }
 fn workspaces_file(app: &tauri::AppHandle) -> Result<PathBuf> {
     Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("workspaces.json"))
