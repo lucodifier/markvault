@@ -56,6 +56,15 @@ struct ContentMatch {
     line: usize,
     text: String,
 }
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct VaultDocument {
+    workspace_path: String,
+    workspace_name: String,
+    path: String,
+    name: String,
+    content: String,
+}
 #[derive(Default, Deserialize, Serialize)]
 struct SavedWorkspaces {
     folders: Vec<String>,
@@ -357,6 +366,40 @@ async fn search_content(state: State<'_, AppState>, query: String) -> Result<Vec
     }).await.map_err(|e| e.to_string())?
 }
 #[tauri::command]
+async fn read_vault_documents(state: State<'_, AppState>, workspace: Option<String>) -> Result<Vec<VaultDocument>> {
+    let targets: Vec<(String, String, PathBuf)> = {
+        let guard = state.0.lock().map_err(|e| e.to_string())?;
+        if guard.vaults.is_empty() { return Ok(Vec::new()); }
+        match workspace.as_deref() {
+            Some(id) => guard.vaults.iter()
+                .filter(|v| v.id == id)
+                .map(|v| (v.id.clone(), v.name.clone(), v.provider.root.clone()))
+                .collect(),
+            None => guard.vaults.iter()
+                .filter(|v| !v.ephemeral)
+                .map(|v| (v.id.clone(), v.name.clone(), v.provider.root.clone()))
+                .collect(),
+        }
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut all = Vec::new();
+        for (ws_path, ws_name, root) in targets {
+            let provider = LocalFilesystemProvider { root };
+            let Ok(docs) = provider.read_all_markdown() else { continue };
+            for doc in docs {
+                all.push(VaultDocument {
+                    workspace_path: ws_path.clone(),
+                    workspace_name: ws_name.clone(),
+                    path: doc.path,
+                    name: doc.name,
+                    content: doc.content,
+                });
+            }
+        }
+        Ok(all)
+    }).await.map_err(|e| e.to_string())?
+}
+#[tauri::command]
 fn read_asset(state: State<AppState>, path: String, workspace: Option<String>) -> Result<String> {
     with_workspace(&state, workspace.as_deref(), |p| {
         let target = p.resolve(&path, true)?;
@@ -422,7 +465,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![open_workspace, remove_workspace, restore_workspace, consume_external_open, list_files, read_file, write_file, create_file, create_directory, rename_file, move_entry, delete_file, read_asset, save_image, search_content, open_external, open_in_explorer, open_attachment])
+        .invoke_handler(tauri::generate_handler![open_workspace, remove_workspace, restore_workspace, consume_external_open, list_files, read_file, write_file, create_file, create_directory, rename_file, move_entry, delete_file, read_asset, save_image, search_content, read_vault_documents, open_external, open_in_explorer, open_attachment])
         .run(tauri::generate_context!()).expect("Falha ao iniciar MarkVault");
 }
 

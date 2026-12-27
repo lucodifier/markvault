@@ -27,6 +27,8 @@ pub struct Snapshot { pub content: String, pub revision: String }
 pub struct Entry { pub path: String, pub name: String, pub directory: bool, pub children: Vec<Entry> }
 #[derive(Debug, Serialize)]
 pub struct ContentMatch { pub path: String, pub name: String, pub line: usize, pub text: String }
+#[derive(Debug, Serialize)]
+pub struct MarkdownFile { pub path: String, pub name: String, pub content: String }
 
 pub struct LocalFilesystemProvider { pub root: PathBuf }
 
@@ -188,6 +190,18 @@ impl LocalFilesystemProvider {
         }
         Ok(matches)
     }
+    // Reads all Markdown files in the vault for link/tag graph indexing, following the same
+    // safety and size rules as `search` and `read`.
+    pub fn read_all_markdown(&self) -> Result<Vec<MarkdownFile>> {
+        let mut files = vec![];
+        collect_documents(self.list()?, &mut files);
+        let mut docs = Vec::with_capacity(files.len());
+        for (path, name) in files {
+            let Ok(document) = self.read(&path) else { continue };
+            docs.push(MarkdownFile { path, name, content: document.content });
+        }
+        Ok(docs)
+    }
     pub fn delete(&self, path: &str) -> Result<()> {
         let target = self.resolve(path, true)?;
         if target.is_dir() {
@@ -345,6 +359,17 @@ mod tests {
         assert!(p.list().unwrap().iter().any(|e| e.name == "diagrama.excalidraw"));
         p.rename("diagrama.excalidraw", "arquitetura.excalidraw").unwrap();
         assert_eq!(p.read("arquitetura.excalidraw").unwrap().content, updated);
+    }
+    #[test] fn reads_all_markdown_files_for_graph() {
+        let (_d, p) = vault();
+        p.mkdir("regras").unwrap();
+        p.create("INDEX.md", "# Index [[CLAUDE]]").unwrap();
+        p.create("regras/CLAUDE.md", "# Regras #wiki").unwrap();
+        p.create("diagrama.excalidraw", "{}").unwrap();
+        let docs = p.read_all_markdown().unwrap();
+        let paths: Vec<String> = docs.iter().map(|d| d.path.clone()).collect();
+        assert_eq!(paths, vec!["regras/CLAUDE.md", "INDEX.md"]);
+        assert_eq!(docs[1].content, "# Index [[CLAUDE]]");
     }
     #[cfg(unix)]
     #[test] fn rejects_symlinks() {

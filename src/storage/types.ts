@@ -4,6 +4,7 @@ export interface InitialFile { workspacePath: string; path: string }
 export interface WorkspaceSession { workspaces: Workspace[]; activePath?: string; initialFile?: InitialFile }
 export interface DocumentSnapshot { content: string; revision: string }
 export interface ContentMatch { workspacePath?: string; workspaceName?: string; path: string; name: string; line: number; text: string }
+export interface VaultDocument { workspacePath: string; workspaceName: string; path: string; name: string; content: string }
 export interface StorageProvider {
   openWorkspace(): Promise<WorkspaceSession | null>
   removeWorkspace?(workspace: string): Promise<WorkspaceSession>
@@ -11,6 +12,7 @@ export interface StorageProvider {
   consumeExternalOpen?(): Promise<WorkspaceSession | null>
   listFiles(workspace?: string): Promise<FileEntry[]>
   searchContent(query: string): Promise<ContentMatch[]>
+  readVaultDocuments?(workspace?: string): Promise<VaultDocument[]>
   readFile(path: string, workspace?: string): Promise<DocumentSnapshot>
   writeFile(path: string, content: string, expectedRevision: string, workspace?: string): Promise<DocumentSnapshot>
   createFile(path: string, content?: string, workspace?: string): Promise<void>
