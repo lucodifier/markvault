@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MarkVault — Seu cofre de notas e mapas mentais em Markdown</title>
-<meta name="description" content="MarkVault é um aplicativo desktop para Windows que transforma pastas de arquivos .md em um cofre de conhecimento pessoal com editor Markdown, mapas mentais em .map.md e 3 temas. Local, rápido e sem lock-in.">
-<meta property="og:title" content="MarkVault — Notas e mapas mentais em Markdown">
-<meta property="og:description" content="Notas em arquivos .md locais, mapa mental visual e visão de árvore em Markdown puro, 3 temas e zero lock-in.">
+<title>MarkVault — Seu cofre de notas, mapas mentais e grafo de ligações em Markdown</title>
+<meta name="description" content="MarkVault é um aplicativo desktop para Windows que transforma pastas de arquivos .md em um segundo cérebro com editor Markdown, grafo de ligações (global e local), backlinks, wikilinks, mapas mentais e 3 temas. Local, rápido e sem lock-in.">
+<meta property="og:title" content="MarkVault — Notas, mapas mentais e grafo de ligações em Markdown">
+<meta property="og:description" content="Notas em arquivos .md locais, grafo de ligações estilo segundo cérebro, backlinks, wikilinks, mapa mental em Markdown puro, 3 temas e zero lock-in.">
 <link rel="icon" href="assets/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -151,6 +151,7 @@ footer a{color:var(--muted)}
   <a class="logo" href="#"><img src="assets/icon.png" alt="">MarkVault</a>
   <div class="links">
     <a href="#features">Recursos</a>
+    <a href="#graph">Grafo</a>
     <a href="#mindmap">Mapa Mental</a>
     <a href="#themes">Temas</a>
     <a href="#why">Por quê?</a>
@@ -162,7 +163,7 @@ footer a{color:var(--muted)}
 </div></nav>
 
 <header class="hero"><div class="wrap">
-  <h1>Notas e mapas mentais em<br><em>arquivos Markdown</em>, seus para sempre.</h1>
+  <h1>Notas, grafo de ligações e<br>mapas em <em>Markdown</em>.</h1>
   <p class="lead">MarkVault é um aplicativo desktop para Windows que transforma pastas comuns de arquivos <code>.md</code> em um cofre de conhecimento pessoal — agora com <strong>Grafo de Ligações</strong>, <strong>Backlinks</strong>, <code>[[wikilinks]]</code>, <strong>Mapas Mentais</strong>, <strong>Excalidraw</strong> e <strong>3 temas</strong>, sem lock-in.</p>
   <div class="cta">
     <a class="btn primary" href="https://github.com/lucodifier/markvault/releases/download/v1.0.0/MarkVault_1.0.0_x64-setup.exe">⬇ Baixar v1.0.0 para Windows</a>
@@ -204,7 +205,62 @@ footer a{color:var(--muted)}
   </div>
 </div></section>
 
-<section class="block alt" id="mindmap"><div class="wrap cols">
+<section class="block alt" id="graph"><div class="wrap cols">
+  <div class="mm-demo">
+    <div class="mm-demo-bar">
+      <span class="mm-demo-file">Grafo de ligações · Ctrl+G</span>
+      <span class="badge">v1.0.0</span>
+    </div>
+    <div class="mm-canvas-pane active" style="padding:22px 18px">
+      <svg class="mm-svg" viewBox="0 0 480 270" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustração do grafo de ligações entre notas, tags e wikilinks">
+        <line x1="240" y1="130" x2="128" y2="74" stroke="var(--accent)" stroke-opacity=".55" stroke-width="1.8"/>
+        <line x1="240" y1="130" x2="112" y2="188" stroke="var(--accent)" stroke-opacity=".45" stroke-width="1.6"/>
+        <line x1="240" y1="130" x2="362" y2="78" stroke="var(--accent)" stroke-opacity=".55" stroke-width="1.8"/>
+        <line x1="240" y1="130" x2="366" y2="184" stroke="var(--mm-violet)" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <line x1="128" y1="74" x2="236" y2="38" stroke="var(--mm-violet)" stroke-opacity=".5" stroke-width="1.4"/>
+        <line x1="362" y1="78" x2="236" y2="38" stroke="var(--mm-violet)" stroke-opacity=".5" stroke-width="1.4"/>
+        <line x1="128" y1="74" x2="112" y2="188" stroke="var(--muted)" stroke-opacity=".35" stroke-width="1.3"/>
+        <line x1="240" y1="130" x2="246" y2="226" stroke="var(--muted)" stroke-opacity=".4" stroke-width="1.4" stroke-dasharray="3 3"/>
+
+        <circle cx="240" cy="130" r="20" fill="var(--accent)" fill-opacity=".2"/>
+        <circle cx="240" cy="130" r="11" fill="var(--accent)" stroke="var(--head)" stroke-width="1.8"/>
+        <text x="240" y="156" text-anchor="middle" fill="var(--head)" font-size="11.5" font-weight="700" font-family="Inter,sans-serif">INDEX.md</text>
+
+        <circle cx="128" cy="74" r="9" fill="var(--mm-sky)"/>
+        <text x="128" y="96" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600" font-family="Inter,sans-serif">CLAUDE.md</text>
+
+        <circle cx="362" cy="78" r="8.5" fill="var(--mm-amber)"/>
+        <text x="362" y="100" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600" font-family="Inter,sans-serif">arquitetura.md</text>
+
+        <circle cx="112" cy="188" r="8" fill="var(--mm-sage)"/>
+        <text x="112" y="210" text-anchor="middle" fill="var(--text)" font-size="11" font-weight="600" font-family="Inter,sans-serif">estudos.md</text>
+
+        <polygon points="236,28 245,38 236,48 227,38" fill="var(--mm-violet)"/>
+        <text x="236" y="20" text-anchor="middle" fill="var(--mm-violet)" font-size="10.5" font-weight="600" font-family="Fira Code,monospace">#regras</text>
+
+        <polygon points="366,174 375,184 366,194 357,184" fill="var(--mm-violet)"/>
+        <text x="366" y="211" text-anchor="middle" fill="var(--mm-violet)" font-size="10.5" font-weight="600" font-family="Fira Code,monospace">#memory-wiki</text>
+
+        <circle cx="246" cy="226" r="7" fill="var(--bg)" stroke="var(--muted)" stroke-width="1.6" stroke-dasharray="3 2"/>
+        <text x="246" y="248" text-anchor="middle" fill="var(--muted)" font-size="10.5" font-family="Inter,sans-serif">ideia-futura (criar)</text>
+      </svg>
+    </div>
+  </div>
+
+  <div>
+    <span class="eyebrow">Grafo de Ligações · Novo na v1.0</span>
+    <h2>Conecte seu cofre como um segundo cérebro.</h2>
+    <p class="sub">Veja como suas notas, estudos, regras, códigos e arquivos como <code>CLAUDE.md</code> conversam entre si em um mapa interativo de conexões — sem depender de banco de dados.</p>
+    <ul class="check">
+      <li><strong>Grafo Global (<code>Ctrl+G</code>):</strong> visualização interativa com física de forças, zoom, pan, arraste de nós, busca e filtros por pasta, <code>#tags</code>, órfãs e links pendentes</li>
+      <li><strong>Grafo Local + Backlinks (<code>Ctrl+Shift+G</code>):</strong> painel lateral da nota aberta com vizinhos em 1 ou 2 saltos, menções recebidas com linha/trecho e links de saída</li>
+      <li><strong><code>[[wikilinks]]</code> clicáveis:</strong> escreva <code>[[nota]]</code> ou <code>[[pasta/nota|apelido]]</code> e clique no Preview para abrir — ou criar na hora se ainda não existir</li>
+      <li><strong><code>#tags</code> e frontmatter YAML:</strong> organize por assunto com tags inline ou <code>tags: [...]</code> e filtre o grafo inteiro com um clique</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="block" id="mindmap"><div class="wrap cols">
   <div>
     <span class="eyebrow">Mapa Mental em Markdown</span>
     <h2>Pense visualmente.<br>Salve em Markdown puro.</h2>
